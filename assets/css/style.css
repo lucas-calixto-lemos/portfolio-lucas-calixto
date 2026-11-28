@@ -1,0 +1,213 @@
+@font-face {
+  font-family: "Simonetta";
+  src: url("../fonts/simonetta-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Glacial Indifference";
+  src: url("../fonts/glacial-indifference-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Glacial Indifference";
+  src: url("../fonts/glacial-indifference-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #F4F1E8;           /* off-white levemente amarelado */
+  --ink: #000000;
+  --title-size: clamp(1.75rem, min(6.7vh, 6.8vw), 3.5rem);
+  --text-size: clamp(1rem, 0.6rem + 0.8vw, 1.3rem);
+  --text-leading: 1.4;
+  --sticker-grow: 0.1;     /* o adesivo cresce 10% enquanto o texto começa a subir */
+  --sticker-size: min(36vh, 64vw);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Glacial Indifference", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Trilha de scroll: o palco fica preso na tela enquanto o adesivo cola
+   e, depois, enquanto o texto "Sobre" passa por ele */
+.scroll-track {
+  position: relative;
+}
+/* Distância de scroll da colagem do adesivo (lida por scroll.js e sticker.js).
+   Fica fora do fluxo: o texto começa logo abaixo do adesivo desde o início. */
+.intro-scroll {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 150vh;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 14vh;   /* composição um pouco acima do centro */
+  z-index: 0;
+}
+
+/* Nome: CALIXTO desce um pouco em relação a LUCAS; asterisco sob a junção */
+.title {
+  margin: 0 0 9vh;
+  display: flex;
+  align-items: flex-start;
+  font-family: "Simonetta", serif;
+  font-weight: 400;
+  font-size: var(--title-size);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  user-select: none;
+  /* Scroll (--p de 0 a 1, definido em scroll.js): o bloco sobe para fora da tela */
+  transform: translateY(calc(var(--p, 0) * var(--rise, 0px) * -1));
+  will-change: transform;
+}
+.title-lucas {
+  position: relative;
+}
+.title-calixto {
+  margin-left: 0.04em;
+  transform: translateY(0.36em);
+}
+.title-star {
+  position: absolute;
+  /* viewBox de 22 (estrela de 20 + folga para o contorno): mesmo tamanho e posição de antes */
+  top: 1.012em;
+  right: -0.008em;
+  width: 0.616em;
+  height: 0.616em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  /* sobe com o bloco, mas atrasada: compensa a diferença entre --p e --ps */
+  transform: translateY(calc((var(--p, 0) - var(--ps, 0)) * var(--rise, 0px)));
+}
+/* Contorno fino na cor do fundo, por baixo do traço */
+.title-star-outline {
+  stroke: var(--bg);
+  stroke-width: 4;
+}
+
+/* Marca invisível: reserva o lugar de "Portfólio." (primeira linha do texto)
+   na composição inicial; about.js alinha o texto a ela */
+.label {
+  margin: 3.5vh 0 0;
+  font-size: var(--text-size);
+  line-height: var(--text-leading);
+  visibility: hidden;
+}
+
+/* Adesivo */
+.sticker {
+  position: relative;
+  margin: 0;
+  width: var(--sticker-size);
+  aspect-ratio: 1;
+  transform: scale(calc(1 + var(--sticker-grow) * var(--p, 0)));
+  /* sombra curta de contato + sombra difusa: adesivo colado, quase rente à superfície */
+  filter:
+    drop-shadow(0 0.5px 0.5px rgba(0, 0, 0, 0.22))
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.10))
+    drop-shadow(0 8px 18px rgba(0, 0, 0, 0.06));
+}
+.sticker-img,
+.sticker-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.sticker-canvas {
+  /* maior que o adesivo (--margin, definido no JS) para a aba levantada caber */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--margin, 1) * 100%);
+  height: calc(var(--margin, 1) * 100%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+/* Com WebGL ativo, o canvas substitui a imagem (que segue ocupando o espaço).
+   Enquanto o 3D carrega, a imagem plana fica oculta para não "pular" para a dobra. */
+.sticker.is-live .sticker-img { visibility: hidden; }
+.js-sticker .sticker:not(.is-live):not(.is-fallback) .sticker-img { opacity: 0; }
+
+/* ---------- Sobre: texto que se divide ao redor do adesivo ---------- */
+.about {
+  position: relative;
+  z-index: 1;
+  /* padding-bottom: calculado em about.js (texto mais lento que o scroll) */
+  font-size: var(--text-size);
+  line-height: var(--text-leading);
+}
+/* Sem JS: o texto aparece normal, centralizado */
+.about-source p {
+  max-width: 29em;
+  margin: 0 auto 1.4em;
+  text-align: center;
+}
+/* Com JS: o original fica só para leitores de tela */
+.about.is-built .about-source {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.about-lines {
+  position: relative;
+  width: 100%;
+}
+.about-measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  text-align: center;
+}
+.about-measure p { margin: 0; }
+
+.about-line {
+  position: relative;
+  height: calc(var(--text-leading) * 1em);
+  white-space: nowrap;
+  transition: opacity 0.3s ease;  /* só usado em telas estreitas */
+}
+/* Posição horizontal de cada metade: calculada quadro a quadro em about.js */
+.about-half {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}

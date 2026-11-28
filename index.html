@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lucas Calixto</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="preload" href="assets/img/spiral-polar.webp" as="image">
+  <style>
+    html, body { margin: 0; background: #000; }
+    .spiral { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+    /* distância de scroll até o centro da espiral */
+    .scroll-track { height: 260vh; }
+  </style>
+  <!-- versão em linhas por padrão; ?modo=imagem abre a versão anterior, com a foto -->
+  <script type="module">
+    const modo = new URLSearchParams(location.search).get("modo");
+    import(modo === "imagem" ? "./assets/js/spiral.js" : "./assets/js/spiral-lines.js");
+  </script>
+</head>
+<body>
+  <canvas class="spiral" aria-hidden="true"></canvas>
+  <div class="scroll-track"></div>
+</body>
+</html>
