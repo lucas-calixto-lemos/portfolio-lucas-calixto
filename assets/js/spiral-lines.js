@@ -15,7 +15,9 @@ const CONFIG = {
   overlap: 3,        // quantas faixas vizinhas cada camada ocupa: as linhas se intercalam
   outer: 1.8,        // raio externo da primeira camada (1 = canto da tela)
   endGap: 0.5,
-  zoomEnd: 0.9,
+  zoomEnd: 1,        // fração do scroll em que a câmera chega ao zoom máximo (1 = só no fim da página)
+  zoomMax: 0.967,    // até onde a câmera entra (1 = encosta na última camada; 0.967 = enquadramento de referência)
+  centerEndX: 0.3,   // posição horizontal final do centro escuro (0 = borda esquerda, 0.5 = meio)
   smoothing: 4.2,
   spin: 0.03,        // giro de cada camada ao longo do scroll, em voltas
   lineSpin: 0.012,   // giro extra e individual de cada linha, em voltas
@@ -211,8 +213,16 @@ function start() {
     prog01 += (target - prog01) * (1 - Math.exp(-dt * CONFIG.smoothing));
     if (Math.abs(target - prog01) < 1e-5) prog01 = target;
 
-    const t = Math.min(1, prog01 / CONFIG.zoomEnd);
+    const s = Math.min(1, prog01 / CONFIG.zoomEnd); // 0..1 do percurso
+    // o zoom começa no ritmo normal e vai freando até parar no máximo, sem tranco no fim
+    const t = easeOutStop(s) * CONFIG.zoomMax;
     const cam = Math.pow(1 + camEnd, t) - 1;
+
+    // o centro escuro começa no meio e desliza só na horizontal para a esquerda,
+    // com aceleração e frenagem suaves (unidades do shader: raio 1 = canto da tela)
+    const aspect = innerWidth / innerHeight;
+    const unitsPerWidth = aspect / (0.5 * Math.hypot(aspect, 1));
+    const panX = (CONFIG.centerEndX - 0.5) * unitsPerWidth * smoother(s);
     const time = now / 1000;
     const kl = 1 - Math.exp(-dt * CONFIG.lookSmoothing);
     look.x += (mouse.x - look.x) * kl;
@@ -228,7 +238,7 @@ function start() {
       const ang = L.offAng + t * L.offTurn * Math.PI * 2;
       const off = CONFIG.shift * L.offAmt / d;
       // a câmera desliza de lado com o mouse: camadas próximas (d pequeno) se movem mais
-      A[o] = Math.cos(ang) * off - look.x * CONFIG.look / d;
+      A[o] = Math.cos(ang) * off - look.x * CONFIG.look / d + panX;
       A[o + 1] = Math.sin(ang) * off - look.y * CONFIG.look / d;
       A[o + 2] = L.phase * 0.012 + t * CONFIG.spin * L.spin + time * CONFIG.drift * (L.spin - 0.3);
       A[o + 3] = d;
@@ -259,6 +269,9 @@ function start() {
 }
 
 function smooth(x) { return x * x * (3 - 2 * x); }
+function smoother(x) { return x * x * x * (x * (6 * x - 15) + 10); }
+// começa com velocidade normal (derivada 1) e chega a 1 com velocidade zero
+function easeOutStop(x) { return x + x * x - x * x * x; }
 
 function mulberry32(a) {
   return () => {
