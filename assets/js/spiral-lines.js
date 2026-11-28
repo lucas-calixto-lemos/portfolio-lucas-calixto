@@ -18,7 +18,8 @@ const CONFIG = {
   zoomEnd: 1,        // fração do scroll em que a câmera chega ao zoom máximo (1 = só no fim da página)
   zoomMax: 0.967,    // até onde a câmera entra (1 = encosta na última camada; 0.967 = enquadramento de referência)
   centerEndX: 0.3,   // posição horizontal final do centro escuro (0 = borda esquerda, 0.5 = meio)
-  smoothing: 4.2,
+  smoothing: 4.2,    // rapidez com que a câmera segue o scroll (maior = mais imediato)
+  endSmoothing: 2.2, // a mesma rapidez no trecho final (menor = chegada mais macia)
   spin: 0.03,        // giro de cada camada ao longo do scroll, em voltas
   lineSpin: 0.012,   // giro extra e individual de cada linha, em voltas
   drift: 0.0005,     // giro lento contínuo, em voltas por segundo
@@ -224,12 +225,14 @@ function start() {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const target = scrollTarget();
-    prog01 += (target - prog01) * (1 - Math.exp(-dt * CONFIG.smoothing));
+    // no trecho final a câmera segue o scroll com mais atraso, amortecendo a chegada
+    const rate = CONFIG.smoothing + (CONFIG.endSmoothing - CONFIG.smoothing) * smooth(Math.min(1, Math.max(0, (prog01 - 0.7) / 0.3)));
+    prog01 += (target - prog01) * (1 - Math.exp(-dt * rate));
     if (Math.abs(target - prog01) < 1e-5) prog01 = target;
 
     const s = Math.min(1, prog01 / CONFIG.zoomEnd); // 0..1 do percurso
-    // o zoom começa no ritmo normal e vai freando até parar no máximo, sem tranco no fim
-    const t = easeOutStop(s) * CONFIG.zoomMax;
+    // o zoom começa no ritmo normal e vai freando até pousar no máximo, sem tranco no fim
+    const t = landing(s) * CONFIG.zoomMax;
     const cam = Math.pow(1 + camEnd, t) - 1;
 
     // o centro escuro começa no meio e desliza só na horizontal para a esquerda,
@@ -285,8 +288,8 @@ function start() {
 
 function smooth(x) { return x * x * (3 - 2 * x); }
 function smoother(x) { return x * x * x * (x * (6 * x - 15) + 10); }
-// começa com velocidade normal (derivada 1) e chega a 1 com velocidade zero
-function easeOutStop(x) { return x + x * x - x * x * x; }
+// começa com velocidade normal e pousa no 1 com velocidade e desaceleração zero (velocidade = (1-x)²(1+8x))
+function landing(x) { return x + 3 * x * x - 5 * x * x * x + 2 * x * x * x * x; }
 
 function mulberry32(a) {
   return () => {
