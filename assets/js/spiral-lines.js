@@ -30,6 +30,8 @@ const CONFIG = {
   widthGain: 0.8,    // espessura extra nas partes mais claras
   gain: 2.2,         // exposição (as linhas somam luz)
   grain: 0.03,
+  arriveAt: 0.985,   // fração do scroll (já suavizada) que conta como zoom máximo: o nome aparece
+  leaveAt: 0.9,      // ao voltar abaixo disto, o nome some
 };
 
 const canvas = document.querySelector(".spiral");
@@ -206,6 +208,18 @@ function start() {
   document.addEventListener("mouseleave", () => { mouse.x = 0; mouse.y = 0; });
   let last = performance.now();
 
+  // avisa a página quando a câmera chega ao zoom máximo ("spiral:arrive") e quando sai ("spiral:leave")
+  let arrived = false;
+  function updateArrival() {
+    if (!arrived && ready && prog01 >= CONFIG.arriveAt) {
+      arrived = true;
+      dispatchEvent(new CustomEvent("spiral:arrive"));
+    } else if (arrived && prog01 < CONFIG.leaveAt) {
+      arrived = false;
+      dispatchEvent(new CustomEvent("spiral:leave"));
+    }
+  }
+
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -223,6 +237,7 @@ function start() {
     const aspect = innerWidth / innerHeight;
     const unitsPerWidth = aspect / (0.5 * Math.hypot(aspect, 1));
     const panX = (CONFIG.centerEndX - 0.5) * unitsPerWidth * smoother(s);
+    updateArrival();
     const time = now / 1000;
     const kl = 1 - Math.exp(-dt * CONFIG.lookSmoothing);
     look.x += (mouse.x - look.x) * kl;
